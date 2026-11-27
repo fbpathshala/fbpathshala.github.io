@@ -115,6 +115,7 @@ body.menu-open{overflow:hidden}
   </div>
  </section>
 </main>
+<section class="notice-ticker" id="publicNoticeTicker" aria-label="সাম্প্রতিক নোটিশ" hidden><div class="notice-ticker-inner"><div class="notice-ticker-viewport" aria-live="polite"><div class="notice-ticker-track" id="noticeTickerTrack"></div></div></div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
@@ -238,7 +239,7 @@ body.menu-open{overflow:hidden}
    console.warn('মোট পরীক্ষার সংখ্যা লোড করা যায়নি');
   }
  }
- loadLiveExamCounts();setInterval(loadLiveExamCounts,30000);loadSocialLinks();
+ loadLiveExamCounts();setInterval(loadLiveExamCounts,30000);loadPublicNotices();setInterval(loadPublicNotices,60000);loadSocialLinks();
  loadTotalExamCounts();setInterval(loadTotalExamCounts,30000);
  function leapYear(y){return y%4===0&&(y%100!==0||y%400===0)}
  function formatBanglaDate(date){const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'numeric',year:'numeric'}).formatToParts(date).forEach(x=>p[x.type]=x.value);const gy=+p.year,gm=+p.month,gd=+p.day;const names=['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];const sy=(gm>4||(gm===4&&gd>=14))?gy:gy-1;let day=Math.floor((Date.UTC(gy,gm-1,gd)-Date.UTC(sy,3,14))/86400000);const lengths=[31,31,31,31,31,30,30,30,30,30,leapYear(gy+1)?30:29,30];let m=0;while(m<11&&day>=lengths[m])day-=lengths[m++];const bn=n=>new Intl.NumberFormat('bn-BD').format(n);return bn(day+1)+' '+names[m]+' '+bn(sy-593)+' বঙ্গাব্দ'}
