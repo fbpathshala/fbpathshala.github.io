@@ -63,14 +63,14 @@ body{user-select:none;-webkit-user-select:none}
    status.textContent=new Intl.NumberFormat('bn-BD').format(data.length)+'টি প্রকাশিত তথ্য পাওয়া গেছে।';
    return;
   }
-  if(!/^\\d+$/.test(id))throw new Error('এই তথ্যের ঠিকানা সঠিক নয়।');
+  if(!/^\d+$/.test(id))throw new Error('এই তথ্যের ঠিকানা সঠিক নয়।');
   const {data,error}=await client.from('site_content').select('id,title,category,body,link_url,attachments,status,section,created_at').eq('id',id).eq('section','important-links').eq('status','published').maybeSingle();
   if(error)throw error;
   if(!data)throw new Error('তথ্যটি পাওয়া যায়নি অথবা এটি বর্তমানে প্রকাশিত নেই।');
   title.textContent=data.title||'গুরুত্বপূর্ণ তথ্য';
   if(data.category||data.created_at){const meta=document.createElement('div');meta.className='note';meta.style.margin='0 0 14px';meta.textContent=[data.category||'',formatDate(data.created_at)].filter(Boolean).join(' • ');title.insertAdjacentElement('afterend',meta)}
   const attachmentList=Array.isArray(data.attachments)?data.attachments:[];
-  const imageFiles=attachmentList.filter(file=>file&&file.url&&/\\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(new URL(file.url).pathname));
+  const imageFiles=attachmentList.filter(file=>file&&file.url&&/\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(new URL(file.url).pathname));
   const gallery=imageFiles.length?document.createElement('div'):null;
   if(gallery){gallery.className='image-gallery';viewer.append(gallery)}
   body.textContent=imageFiles.length?'':(data.body||'');
@@ -80,7 +80,7 @@ body{user-select:none;-webkit-user-select:none}
    const path=(new URL(url)).pathname.toLowerCase();
    if(path.endsWith('.pdf')){
     const frame=document.createElement('iframe');frame.className='pdf-viewer';frame.title=label||'PDF অনলাইনে পড়ুন';frame.src=url+'#toolbar=0&navpanes=0&scrollbar=1';frame.setAttribute('loading','lazy');frame.setAttribute('referrerpolicy','no-referrer');viewer.append(frame);shown++;
-   }else if(/\\.(png|jpe?g|gif|webp|avif)$/i.test(path)){
+   }else if(/\.(png|jpe?g|gif|webp|avif)$/i.test(path)){
     const figure=document.createElement('figure');const img=document.createElement('img');img.className='image-viewer';img.alt=data.title||'গুরুত্বপূর্ণ ছবি';img.src=url;figure.append(img);(gallery||viewer).append(figure);shown++;
    }else{
     const a=document.createElement('a');a.className='action';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label||'মূল পোস্ট / পেজ দেখুন';viewer.append(a);shown++;
