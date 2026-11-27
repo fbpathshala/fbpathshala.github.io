@@ -20,6 +20,7 @@ h1{font-size:clamp(21px,4vw,30px);line-height:1.45;margin:0 0 16px;color:#1b3454
 .action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:18px;padding:11px 15px;border-radius:10px;background:#1557c0;color:#fff;text-decoration:none;font-weight:800}
 .note{font-size:13px;color:#708198;line-height:1.7;margin-top:14px}
 .error{padding:16px;background:#fff4f4;border:1px solid #ffd5d5;border-radius:12px;color:#9f2222}
+.info-list{display:grid;gap:14px}.info-card{border:1px solid #dce7f5;border-radius:14px;padding:16px;background:#fff}.info-card h2{font-size:19px;line-height:1.55;margin:0 0 7px;color:#1b3454}.info-meta{font-size:13px;color:#708198;margin-bottom:9px}.info-summary{font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.info-card .action{margin-top:13px}
 [hidden]{display:none!important}
 body{user-select:none;-webkit-user-select:none}
 @media(max-width:600px){main{margin:14px auto;padding:0 10px 28px}.pdf-viewer{min-height:58vh;height:68vh}.panel{padding:15px}}
@@ -40,15 +41,36 @@ body{user-select:none;-webkit-user-select:none}
  const client=window.supabase.createClient('https://ydvbnalhcnfqpxkkmywr.supabase.co','sb_publishable_xCbSWDkASsbUPl-WmygyMw_eVrJY_9a');
  const id=new URLSearchParams(location.search).get('id');
  function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(e){return ''}}
+ function formatDate(value){try{return value?new Date(value).toLocaleDateString('bn-BD'):''}catch(e){return ''}}
+ function showError(message){title.textContent='তথ্য দেখানো যাচ্ছে না';body.textContent='';viewer.replaceChildren();status.className='error';status.textContent=message}
  try{
-  if(!id||!/^\d+$/.test(id))throw new Error('এই তথ্যের ঠিকানা সঠিক নয়।');
+  if(!id){
+   title.textContent='গুরুত্বপূর্ণ তথ্য ও পোস্ট';
+   body.textContent='ফেইসবুক পাঠশালার প্রকাশিত গুরুত্বপূর্ণ তথ্য, ঘোষণা ও পোস্টের লিংক এখানে একসঙ্গে দেখুন।';
+   status.textContent='প্রকাশিত তথ্য লোড হচ্ছে…';
+   const {data,error}=await client.from('site_content').select('id,title,category,body,link_url,attachments,created_at').eq('section','important-links').eq('status','published').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
+   if(error)throw error;
+   viewer.className='info-list';
+   if(!data||!data.length){status.textContent='এখনো কোনো গুরুত্বপূর্ণ তথ্য প্রকাশ করা হয়নি।';return}
+   for(const item of data){
+    const card=document.createElement('article');card.className='info-card';
+    const heading=document.createElement('h2');heading.textContent=item.title||'গুরুত্বপূর্ণ তথ্য';card.append(heading);
+    const meta=document.createElement('div');meta.className='info-meta';meta.textContent=[item.category||'',formatDate(item.created_at)].filter(Boolean).join(' • ');if(meta.textContent)card.append(meta);
+    if(item.body){const summary=document.createElement('p');summary.className='info-summary';summary.textContent=item.body.length>320?item.body.slice(0,320)+'…':item.body;card.append(summary)}
+    const link=document.createElement('a');link.className='action';link.href='/important-info.html?id='+encodeURIComponent(item.id);link.textContent='বিস্তারিত দেখুন';card.append(link);
+    viewer.append(card);
+   }
+   status.textContent=new Intl.NumberFormat('bn-BD').format(data.length)+'টি প্রকাশিত তথ্য পাওয়া গেছে।';
+   return;
+  }
+  if(!/^\\d+$/.test(id))throw new Error('এই তথ্যের ঠিকানা সঠিক নয়।');
   const {data,error}=await client.from('site_content').select('id,title,category,body,link_url,attachments,status,section,created_at').eq('id',id).eq('section','important-links').eq('status','published').maybeSingle();
   if(error)throw error;
   if(!data)throw new Error('তথ্যটি পাওয়া যায়নি অথবা এটি বর্তমানে প্রকাশিত নেই।');
   title.textContent=data.title||'গুরুত্বপূর্ণ তথ্য';
-  if(data.category||data.created_at){const meta=document.createElement('div');meta.className='note';meta.style.margin='0 0 14px';const date=data.created_at?new Date(data.created_at).toLocaleDateString('bn-BD'):'';meta.textContent=[data.category,date].filter(Boolean).join(' • ');title.insertAdjacentElement('afterend',meta)}
+  if(data.category||data.created_at){const meta=document.createElement('div');meta.className='note';meta.style.margin='0 0 14px';meta.textContent=[data.category||'',formatDate(data.created_at)].filter(Boolean).join(' • ');title.insertAdjacentElement('afterend',meta)}
   const attachmentList=Array.isArray(data.attachments)?data.attachments:[];
-  const imageFiles=attachmentList.filter(file=>file&&file.url&&/\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(new URL(file.url).pathname));
+  const imageFiles=attachmentList.filter(file=>file&&file.url&&/\\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(new URL(file.url).pathname));
   const gallery=imageFiles.length?document.createElement('div'):null;
   if(gallery){gallery.className='image-gallery';viewer.append(gallery)}
   body.textContent=imageFiles.length?'':(data.body||'');
@@ -58,7 +80,7 @@ body{user-select:none;-webkit-user-select:none}
    const path=(new URL(url)).pathname.toLowerCase();
    if(path.endsWith('.pdf')){
     const frame=document.createElement('iframe');frame.className='pdf-viewer';frame.title=label||'PDF অনলাইনে পড়ুন';frame.src=url+'#toolbar=0&navpanes=0&scrollbar=1';frame.setAttribute('loading','lazy');frame.setAttribute('referrerpolicy','no-referrer');viewer.append(frame);shown++;
-   }else if(/\.(png|jpe?g|gif|webp|avif)$/i.test(path)){
+   }else if(/\\.(png|jpe?g|gif|webp|avif)$/i.test(path)){
     const figure=document.createElement('figure');const img=document.createElement('img');img.className='image-viewer';img.alt=data.title||'গুরুত্বপূর্ণ ছবি';img.src=url;figure.append(img);(gallery||viewer).append(figure);shown++;
    }else{
     const a=document.createElement('a');a.className='action';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label||'মূল পোস্ট / পেজ দেখুন';viewer.append(a);shown++;
@@ -69,7 +91,7 @@ body{user-select:none;-webkit-user-select:none}
   if(data.link_url)renderTarget(data.link_url,'মূল পোস্ট / পেজ দেখুন');
   if(shown){status.textContent='সংযুক্ত PDF, ছবি বা বাইরের লিংক নিচে দেখুন। PDF এই পেজেই পড়া যাবে।'}
   else status.textContent='এই তথ্যটি ওয়েবসাইটে লিখিত আকারে প্রকাশিত হয়েছে।';
- }catch(e){title.textContent='তথ্যটি দেখানো যাচ্ছে না';body.textContent='';viewer.replaceChildren();status.className='error';status.textContent=e.message||'তথ্য লোড করতে সমস্যা হয়েছে।'}
+ }catch(e){showError(e.message||'তথ্য লোড করতে সমস্যা হয়েছে।')}
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['s','p','u'].includes((e.key||'').toLowerCase())){e.preventDefault()}});
 })();
